@@ -804,7 +804,8 @@ public:
 		return lhm_hasher(key) % index_buckets.size();
 	}
 
-	// 在 index_buckets 中查找,返回 entry_list 中对应的 node*
+	//以下为一些对index_bucket操作的功能函数
+	//返回 entry_list 中 node*
 	typename double_list<value_type>::node* index_find(const Key& key) const {
 		if (index_buckets.empty()) return nullptr;
 		size_t idx = lhm_bucket_index(key);
@@ -818,14 +819,12 @@ public:
 		return nullptr;
 	}
 
-	// 在 index_buckets 中插入
 	void index_insert(const Key& key, typename double_list<value_type>::node* ptr) {
 		if (index_buckets.empty()) index_buckets.resize(LHM_INIT_BUCKET);
 		size_t idx = lhm_bucket_index(key);
 		index_buckets[idx].insert_tail(IndexNode(key, ptr));
 	}
 
-	// 在 index_buckets 中删除
 	void index_remove(const Key& key) {
 		if (index_buckets.empty()) return;
 		size_t idx = lhm_bucket_index(key);
@@ -839,7 +838,7 @@ public:
 		}
 	}
 
-	// 更新 index_buckets 中某个 key 的 entry_ptr
+	// 更新 index_buckets 中某个 key 对应的节点
 	void index_update_ptr(const Key& key, typename double_list<value_type>::node* new_ptr) {
 		if (index_buckets.empty()) return;
 		size_t idx = lhm_bucket_index(key);
@@ -1096,13 +1095,13 @@ public:
 		if (existing) {
 			existing->data.second = value.second;
 			entry_list.move_to_head(existing);
+			index_update_ptr(value.first , entry_list.head->next);
+
 
 			return pair<iterator, bool>(iterator(typename double_list<value_type>::iterator(existing, &entry_list)), false);
 		} else {
 			if ((double)(lhm_size + 1) / index_buckets.size() > LHM_MAX_LOAD) {
-
 				index_expand();
-
 			}
 
 			entry_list.insert_head(value);
@@ -1163,7 +1162,7 @@ public:
             cache.entry_list.move_to_head(existing);
         } else {
             if ((int)cache.size() >= capacity) {
-            	//尾部最不常用
+            	//新数据插入头部
                 auto tail_node = cache.entry_list.tail->prev;
                 auto tail_key = tail_node->data.first;
                 cache.index_remove(tail_key);
