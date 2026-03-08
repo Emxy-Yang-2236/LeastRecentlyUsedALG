@@ -1116,7 +1116,7 @@ public:
 	}
 
 
-	void remove(iterator pos) {
+	void remove(const iterator& pos) {
 		if (pos == end()) {
 			throw sjtu::invalid_iterator();
 		}
@@ -1154,34 +1154,14 @@ public:
 
     ~lru() {}
 
+	void save(const value_type &v) const {
+    	if (cache.count(v.first) == 0 && (int)cache.size() >= capacity) {
+    		//尾部最不常用
+    		auto tail_it = --cache.end();
+    		cache.remove(tail_it);
+    	}
 
-    void save(const value_type &v) const {
-        auto existing = cache.index_find(v.first);
-        if (existing) {
-            existing->data.second = v.second;
-            cache.entry_list.move_to_head(existing);
-        } else {
-            if ((int)cache.size() >= capacity) {
-            	//新数据插入头部
-                auto tail_node = cache.entry_list.tail->prev;
-                auto tail_key = tail_node->data.first;
-                cache.index_remove(tail_key);
-                cache.entry_list.erase(
-                    typename double_list<value_type>::iterator(tail_node, &cache.entry_list)
-                );
-                cache.lhm_size--;
-                cache.hashmap<Integer,Matrix<int>,Hash,Equal>::remove(tail_key);
-            }
-            cache.entry_list.insert_head(v);
-            auto new_node = cache.entry_list.head->next;
-            cache.index_insert(v.first, new_node);
-            cache.lhm_size++;
-            cache.hashmap<Integer,Matrix<int>,Hash,Equal>::insert(v);
-
-            if ((double)(cache.lhm_size + 1) / cache.index_buckets.size() > 0.75) {
-                cache.index_expand();
-            }
-        }
+    	cache.insert(v);
     }
 
 
