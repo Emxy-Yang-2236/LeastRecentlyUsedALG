@@ -42,7 +42,6 @@ public:
 	*/
 
 	static node* make_sentinel() {
-		// 分配原始内存，不调用 node 的构造函数
 		node* p = static_cast<node*>(::operator new(sizeof(node)));
 		p->prev = nullptr;
 		p->next = nullptr;
@@ -50,7 +49,7 @@ public:
 	}
 
 	static void destroy_sentinel(node* p) {
-		::operator delete(p);  // 直接释放内存，不调用析构
+		::operator delete(p);
 	}
 	double_list(){
 		head = make_sentinel();
@@ -249,6 +248,17 @@ public:
 		p->prev = head;
 		head->next->prev = p;
 		head->next = p;
+	}
+
+	void move_to_tail(node *p) {
+		// 先从原位置摘除
+		p->prev->next = p->next;
+		p->next->prev = p->prev;
+		// 插入到 tail 之前
+		p->prev = tail->prev;
+		p->next = tail;
+		tail->prev->next = p;
+		tail->prev = p;
 	}
 
 
@@ -1010,10 +1020,10 @@ public:
 	linked_hashmap(const linked_hashmap &other) : lhm_size(0) {
 		index_buckets.resize(LHM_INIT_BUCKET);
 
-		auto it = other.entry_list.tail->prev;
-		while (it != other.entry_list.head) {
-			insert(it->data);
-			it = it->prev;
+		auto it = other.entry_list.begin();
+		while (it != other.entry_list.end()) {
+			insert(*it);
+			++it;
 		}
 	}
 
@@ -1024,10 +1034,10 @@ public:
 	linked_hashmap & operator=(const linked_hashmap &other) {
 		if (this == &other) return *this;
 		clear();
-		auto it = other.entry_list.tail->prev;
-		while (it != other.entry_list.head) {
-			insert(it->data);
-			it = it -> prev;
+		auto it = other.entry_list.begin();
+		while (it != other.entry_list.end()) {
+			insert(*it);
+			++it;
 		}
 		return *this;
 	}
@@ -1105,7 +1115,7 @@ public:
 
 		if (existing) {
 			existing->data.second = value.second;
-			entry_list.move_to_head(existing);
+			entry_list.move_to_tail(existing);
 			//index_update_ptr(value.first , entry_list.head->next);
 
 			auto hm_it = hashmap<Key,T,Hash,Equal>::find(value.first);
@@ -1120,8 +1130,8 @@ public:
 				index_expand();
 			}
 
-			entry_list.insert_head(value);
-			auto new_node = entry_list.head->next;
+			entry_list.insert_tail(value);
+			auto new_node = entry_list.tail->prev;
 			index_insert(value.first, new_node);
 			hashmap<Key,T,Hash,Equal>::insert(value);
 
@@ -1172,8 +1182,8 @@ public:
 
 	void save(const value_type &v) const {
     	if (cache.count(v.first) == 0 && (int)cache.size() >= capacity) {
-    		//尾部最不常用
-    		auto tail_it = --cache.end();
+    		//头部最不常用
+    		auto tail_it = cache.begin();
     		cache.remove(tail_it);
     	}
 
@@ -1187,7 +1197,7 @@ public:
             return nullptr;
         }
         //标记为最近使用
-        cache.entry_list.move_to_head(node_ptr);
+        cache.entry_list.move_to_tail(node_ptr);
         return &(node_ptr->data.second);
     }
 
