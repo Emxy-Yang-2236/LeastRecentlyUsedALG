@@ -40,16 +40,28 @@ public:
 	 * the follows are constructors and destructors
 	 * you can also add some if needed.
 	*/
+
+	static node* make_sentinel() {
+		// 分配原始内存，不调用 node 的构造函数
+		node* p = static_cast<node*>(::operator new(sizeof(node)));
+		p->prev = nullptr;
+		p->next = nullptr;
+		return p;
+	}
+
+	static void destroy_sentinel(node* p) {
+		::operator delete(p);  // 直接释放内存，不调用析构
+	}
 	double_list(){
-		head = new node();
-		tail = new node();
+		head = make_sentinel();
+		tail = make_sentinel();
 		head->next = tail;
 		tail->prev = head;
 		currentLength = 0;
 	}
 	double_list(const double_list<T> &other){
-		head = new node();
-		tail = new node();
+		head = make_sentinel();
+		tail = make_sentinel();
 		head->next = tail;
 		tail->prev = head;
 		currentLength = 0;
@@ -80,8 +92,8 @@ public:
 				delete tmp;
 			}
 		}
-		delete head;
-		delete tail;
+		destroy_sentinel(head) ;
+		destroy_sentinel(tail) ;
 	}
 
 	int size(){ return currentLength ; }
@@ -118,14 +130,14 @@ public:
 
 		iterator& operator++() {
 			if (this->ptr == check->tail) {
-				throw sjtu::index_out_of_bound("double list , it++");
+				throw sjtu::index_out_of_bound();
 			}
 			ptr = ptr->next;
 			return *this;
 		}
 		iterator operator++(int) {
 			if (this->ptr == check->tail) {
-				throw sjtu::index_out_of_bound("double list , it++");
+				throw sjtu::index_out_of_bound();
 			}
 			iterator tmp = *this;
 			ptr = ptr->next;
@@ -134,14 +146,14 @@ public:
 
 		iterator& operator--() {
 			if (this->ptr == check->head || this->ptr == check->head->next) {
-				throw sjtu::index_out_of_bound("double list , it--");
+				throw sjtu::index_out_of_bound();
 			}
 			ptr = ptr->prev;
 			return *this;
 		}
 		iterator operator--(int) {
 			if (this->ptr == check->head || this->ptr == check->head->next) {
-				throw sjtu::index_out_of_bound("double list , it--");
+				throw sjtu::index_out_of_bound();
 			}
 			iterator tmp = *this;
 			ptr = ptr->prev;
@@ -153,16 +165,16 @@ public:
 		*/
 		T &operator*() const {
 			if (!ptr || ptr == check->tail || ptr == check->head) {
-				throw sjtu::invalid_iterator("double list , if the iter didn't point to a value,*");
+				throw sjtu::invalid_iterator();
 			}
 			return ptr->data;
 		}
         /**
          * other operation
         */
-		T *operator->() const noexcept {
+		T *operator->() const  {
 			if (!ptr) {
-				throw sjtu::invalid_iterator("double list , if the iter didn't point to a value,->").what();
+				throw sjtu::invalid_iterator();
 			}
 			return &ptr->data;
 		}
@@ -383,7 +395,7 @@ public:
         /**
 		 * other operation
 		*/
-		value_type *operator->() const noexcept {
+		value_type *operator->() const  {
 			if (!list_it.ptr) {
 				throw sjtu::invalid_iterator();
 			}
@@ -927,7 +939,6 @@ public:
 			return ptr != rhs.ptr;
 		}
 	};
-
 	class const_iterator {
 	public:
 		typename double_list<value_type>::iterator ptr;
@@ -999,10 +1010,10 @@ public:
 	linked_hashmap(const linked_hashmap &other) : lhm_size(0) {
 		index_buckets.resize(LHM_INIT_BUCKET);
 
-		auto it = other.entry_list.begin();
-		while (it != other.entry_list.end()) {
-			insert(*it);
-			++it;
+		auto it = other.entry_list.tail->prev;
+		while (it != other.entry_list.head) {
+			insert(it->data);
+			it = it->prev;
 		}
 	}
 
@@ -1013,10 +1024,10 @@ public:
 	linked_hashmap & operator=(const linked_hashmap &other) {
 		if (this == &other) return *this;
 		clear();
-		auto it = other.entry_list.begin();
-		while (it != other.entry_list.end()) {
-			insert(*it);
-			++it;
+		auto it = other.entry_list.tail->prev;
+		while (it != other.entry_list.head) {
+			insert(it->data);
+			it = it -> prev;
 		}
 		return *this;
 	}
@@ -1095,7 +1106,12 @@ public:
 		if (existing) {
 			existing->data.second = value.second;
 			entry_list.move_to_head(existing);
-			index_update_ptr(value.first , entry_list.head->next);
+			//index_update_ptr(value.first , entry_list.head->next);
+
+			auto hm_it = hashmap<Key,T,Hash,Equal>::find(value.first);
+			if (hm_it != hashmap<Key,T,Hash,Equal>::end()) {
+				hm_it->second = value.second;
+			}
 
 
 			return pair<iterator, bool>(iterator(typename double_list<value_type>::iterator(existing, &entry_list)), false);
