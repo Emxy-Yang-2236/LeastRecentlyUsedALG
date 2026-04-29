@@ -241,7 +241,7 @@ public:
 	 * the following are operations of double list
 	*/
 
-	void move_to_head(node *p) {   //移动已有节点
+	void move_to_head(node *p) {
 		p->prev->next = p->next;
 		p->next->prev = p->prev;
 		p->next = head->next;
@@ -251,10 +251,9 @@ public:
 	}
 
 	void move_to_tail(node *p) {
-		// 先从原位置摘除
 		p->prev->next = p->next;
 		p->next->prev = p->prev;
-		// 插入到 tail 之前
+
 		p->prev = tail->prev;
 		p->next = tail;
 		tail->prev->next = p;
@@ -810,7 +809,7 @@ public:
 
 	struct IndexNode {
 		Key key;
-		typename double_list<value_type>::node* entry_ptr;
+		typename double_list<value_type>::node* entry_ptr;   //point to entry_list
 		IndexNode() : entry_ptr(nullptr) {}
 		IndexNode(const Key& k, typename double_list<value_type>::node* p) : key(k), entry_ptr(p) {}
 	};
@@ -826,8 +825,8 @@ public:
 		return lhm_hasher(key) % index_buckets.size();
 	}
 
-	//以下为一些对index_bucket操作的功能函数
-	//返回 entry_list 中 node*
+	//index_bucket--func
+	//ret entry_list 中 node*
 	typename double_list<value_type>::node* index_find(const Key& key) const {
 		if (index_buckets.empty()) return nullptr;
 		size_t idx = lhm_bucket_index(key);
@@ -860,7 +859,7 @@ public:
 		}
 	}
 
-	// 更新 index_buckets 中某个 key 对应的节点
+	// update index_buckets 中 key 的 nide
 	void index_update_ptr(const Key& key, typename double_list<value_type>::node* new_ptr) {
 		if (index_buckets.empty()) return;
 		size_t idx = lhm_bucket_index(key);
@@ -1182,7 +1181,7 @@ public:
 
 	void save(const value_type &v) const {
     	if (cache.count(v.first) == 0 && (int)cache.size() >= capacity) {
-    		//头部最不常用
+    		//TODO: debug head or tail??
     		auto tail_it = cache.begin();
     		cache.remove(tail_it);
     	}
@@ -1196,7 +1195,6 @@ public:
         if (!node_ptr) {
             return nullptr;
         }
-        //标记为最近使用
         cache.entry_list.move_to_tail(node_ptr);
         return &(node_ptr->data.second);
     }
